@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMHA · Simulador modular de planta</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script defer src="modelo.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="#portada" class="brand"><b>EMHA</b><span>Simulador de planta</span></a>
+    <nav aria-label="Navegación principal">
+      <a href="#portada">Portada</a>
+      <a href="#alimentacion">Circuito modular</a>
+      <a href="integrado.html">Simulador integral</a>
+    </nav>
+  </header>
+  <main>
+    <section id="portada">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">SIMULACIÓN DE PROCESOS</p>
+          <h1>Simulador modular<br>de planta</h1>
+          <p>Recorre el circuito de chancado, ajusta sus parámetros y observa cómo cada etapa cambia el caudal y la granulometría del producto.</p>
+          <div class="actions">
+            <a class="button primary" href="#alimentacion">Iniciar simulación <span aria-hidden="true">→</span></a>
+            <a class="button" href="integrado.html">Abrir simulador integral</a>
+          </div>
+        </div>
+      </div>
+      <section class="overview" aria-labelledby="circuito-titulo">
+        <h2 id="circuito-titulo">Circuito de chancado</h2>
+        <p>El harnero divide la alimentación en gruesos para CH1 y finos para CH2. Ambos chancadores descargan al producto combinado.</p>
+        <nav id="tarjetas" class="cards" aria-label="Etapas del circuito"></nav>
+      </section>
+    </section>
+    <section id="circuito" hidden aria-labelledby="etapa-titulo">
+      <nav id="etapas" class="stages" aria-label="Etapas de simulación"></nav>
+      <div class="stage-heading">
+        <div><h1 id="etapa-titulo"></h1><p id="etapa-descripcion"></p></div>
+        <button id="reiniciar" class="button">Restablecer escenario</button>
+      </div>
+      <div class="workspace">
+        <section id="controls" class="panel" aria-labelledby="variables-titulo">
+          <h2 id="variables-titulo">Variables de la etapa</h2>
+          <form id="variables"></form>
+        </section>
+        <section class="panel results" aria-labelledby="corrientes-titulo">
+          <h2 id="corrientes-titulo">Corrientes del proceso</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Corriente</th><th scope="col">Caudal (t/h)</th><th scope="col">Tamaño al 80 % (mm)</th></tr></thead>
+            <tbody id="corrientes"></tbody>
+          </table></div>
+          <dl id="indicadores"></dl>
+        </section>
+      </div>
+      <div class="actions"><a id="anterior" class="button"></a><a id="siguiente" class="button primary"></a></div>
+    </section>
+  </main>
+  <footer>EMHA · Desarrollo de referencia: Juan Soto Shee</footer>
+</body>
+</html>

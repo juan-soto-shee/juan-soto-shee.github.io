@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<meta content="#0d315f" name="theme-color"/>
+<title>EMHA | Simulador Integral de Planta</title>
+<script>
+(function(){try{var t=localStorage.getItem("sim_theme");if(t!=="dark"&&t!=="light")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();
+</script>
+<!-- Desarrollado por Juan Soto Shee · juan.soto@metkintics.cl · Archivo autónomo, sin dependencias externas -->
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f7fb;--panel:#ffffff;--panel2:#e8f2ff;--line:#d8e4f1;--text:#172b45;--mut:#62748a;--acc:#ff781f;--ok:#087e5b;--bad:#b54735;
+  --navy:#0d315f;--blue:#1769d2;--blue2:#e8f2ff;--ink:#172b45;--button-bg:#ffffff;--button-hover:#f4f9ff;--seg-on-bg:#172b45;--seg-on-text:#ffffff;
+  --header-bg:#0d315f;--header-text:#ffffff;--header-muted:#d7e8ff;--header-link:#ffb27d;
+  --c-feed:#596579;--c-p1:#1769d2;--c-ovA:#6b4eff;--c-p2:#00857a;--c-ovB:#a23b72;--c-p3:#a66b00;--c-prod:#d95f02;--c-bad:#b42318;
+  --chart-grid:#d8e4f1;--chart-minor:#edf2f7;--chart-text:#40536b;--chart-axis:#8da1b8;--chart-value:#172b45;
+  --flow-box:#ffffff;--flow-box-highlight:#fff1e6;--flow-stroke:#1769d2;--flow-highlight-stroke:#c84d00;--flow-text:#0d315f;--flow-text-highlight:#9a3c00;--flow-subtext:#405a78;--flow-subtext-highlight:#713b20;--flow-line:#1769d2;--flow-label:#334e70;--flow-arrow:#1769d2;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+  --split-pos:380px;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#11161b;--panel:#192027;--panel2:#1f2830;--line:#2a343e;--text:#e3e9ee;--mut:#93a2af;--acc:#e08a3c;--ok:#5fb88a;--bad:#e0605a;
+  --navy:#192027;--blue:#4aa3c7;--blue2:#1f2830;--ink:#e3e9ee;--button-bg:#192027;--button-hover:#26323c;--seg-on-bg:#e3e9ee;--seg-on-text:#11161b;
+  --header-bg:#192027;--header-text:#e3e9ee;--header-muted:#93a2af;--header-link:#e08a3c;
+  --c-feed:#9aa7b4;--c-p1:#4aa3c7;--c-ovA:#6c8fd8;--c-p2:#5fb8a0;--c-ovB:#b08ad6;--c-p3:#d9c25a;--c-prod:#e08a3c;--c-bad:#e0605a;
+  --chart-grid:#2a343e;--chart-minor:#1b242c;--chart-text:#93a2af;--chart-axis:#3a4752;--chart-value:#e3e9ee;
+  --flow-box:#1f2830;--flow-box-highlight:#2a2118;--flow-stroke:#3a4752;--flow-highlight-stroke:#e08a3c;--flow-text:#e3e9ee;--flow-text-highlight:#e08a3c;--flow-subtext:#93a2af;--flow-subtext-highlight:#d3a078;--flow-line:#93a2af;--flow-label:#93a2af;--flow-arrow:#93a2af;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:var(--sans);font-size:14.5px;line-height:1.4;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  height:100%;width:100%;overflow:hidden;
+}
+body{
+  display:flex;flex-direction:column;
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+button{font-family:inherit;color:inherit;border-radius:0;touch-action:manipulation}
+
+/* Encabezados y barra superior fija */
+.top{
+  flex:none;padding:10px 14px 8px;border-bottom:1px solid var(--navy);background:var(--header-bg);color:var(--header-text);
+}
+.top h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+.top p{margin:2px 0 0;color:var(--header-muted);font-size:12px}
+.top a{color:var(--header-link);text-decoration:none}
+.lbl,.cap{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+
+.bar{
+  flex:none;background:var(--blue2);border-bottom:1px solid var(--line);color:var(--ink);
+  display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:7px 14px;
+}
+.btn{background:var(--button-bg);border:1px solid var(--line);padding:7px 11px;font-size:12.5px;cursor:pointer;min-height:38px;color:var(--ink)}
+.btn:hover{border-color:var(--blue);background:var(--button-hover)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{background:transparent;border:0;border-right:1px solid var(--line);padding:7px 10px;min-height:38px;min-width:38px;font-size:12.5px;cursor:pointer;font-family:var(--mono)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--seg-on-bg);color:var(--seg-on-text);font-weight:700}
+.clock{font-family:var(--mono);font-size:12.5px;color:var(--text);margin-left:auto;white-space:nowrap}
+.mini{
+  display:flex;width:100%;font-family:var(--mono);font-size:11.5px;color:var(--mut);
+  gap:6px 14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:5px;
+}
+.mini b{color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+
+/* Contenedor principal con división independiente */
+.app-container{
+  flex:1;display:flex;min-height:0;min-width:0;position:relative;background:var(--bg);
+  overflow:hidden;
+}
+
+/* Área de Controles */
+#controls{
+  flex:0 0 auto;min-height:0;
+  scrollbar-gutter:stable;
+  background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* Divisor interactivo (splitter) */
+.splitter{
+  flex:none;background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;
+  user-select:none;-webkit-user-select:none;touch-action:none;
+  z-index:10;transition:background .15s ease;
+}
+.splitter:hover,.splitter.active{background:var(--acc)}
+.splitter .handle{
+  background:var(--mut);transition:background .15s ease;
+}
+.splitter:hover .handle,.splitter.active .handle{background:#11161b}
+
+/* Área de Resultados */
+#out{
+  flex:1;min-width:0;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:14px;
+}
+
+/* Disposición para PC (lado a lado horizontal) */
+@media(min-width:851px){
+  .app-container{flex-direction:row}
+  #controls{
+    width:var(--split-pos);
+    min-width:280px;max-width:650px;
+  }
+  .splitter{
+    width:9px;cursor:col-resize;
+    border-top:0;border-bottom:0;
+  }
+  .splitter .handle{
+    width:3px;height:32px;
+  }
+}
+
+/* Disposición para móvil/tablet vertical (arriba / abajo) */
+@media(max-width:850px){
+  .app-container{flex-direction:column}
+  #controls{
+    width:100% !important;
+    height:var(--split-pos);
+    min-height:160px;max-height:80%;
+    border-right:0;border-bottom:1px solid var(--line);
+  }
+  .splitter{
+    width:100%;height:14px;cursor:row-resize;
+    border-left:0;border-right:0;
+  }
+  .splitter .handle{
+    width:42px;height:4px;
+  }
+  #out{padding:10px}
+}
+
+/* Contenido dentro de controles */
+.grp{border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.grp>summary{list-style:none;cursor:pointer;padding:12px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13.5px;min-height:44px}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary .n{font-family:var(--mono);font-size:11.5px;color:var(--mut);margin-left:auto}
+.grp>summary::after{content:"+";font-family:var(--mono);color:var(--acc);margin-left:10px;font-size:17px}
+.grp[open]>summary::after{content:"\2212"}
+.crit{padding:10px 12px;border-bottom:1px solid var(--line)}
+.crit h3,.sechead{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--acc)}
+.body{padding:0 12px 10px}
+.ctl{padding:7px 0;border-top:1px solid var(--line)}
+.ctl:first-child{border-top:0}
+.ctl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ctl-h .lbl{text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)}
+.ctl-h output{font-family:var(--mono);font-size:13.5px;color:var(--acc);white-space:nowrap}
+.ctl-b{display:flex;align-items:center;gap:6px;margin-top:2px}
+
+
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:42px;background:transparent;touch-action:pan-y;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(to right,var(--acc) 0%,var(--acc) var(--range-progress,0%),var(--line) var(--range-progress,0%),var(--line) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:#fff;margin-top:-7px;border:2px solid var(--acc);border-radius:50%;box-shadow:0 1px 4px #0d315f40;transition:transform .12s,box-shadow .12s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.08);box-shadow:0 0 0 4px #1769d226,0 1px 4px #0d315f40}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(.94)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px #1769d240,0 1px 4px #0d315f40}
+input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:linear-gradient(to right,var(--acc) 0%,var(--acc) var(--range-progress,0%),var(--line) var(--range-progress,0%),var(--line) 100%)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#fff;border:2px solid var(--acc);border-radius:50%;box-shadow:0 1px 4px #0d315f40;transition:transform .12s,box-shadow .12s}
+input[type=range]:hover::-moz-range-thumb{transform:scale(1.08);box-shadow:0 0 0 4px #1769d226,0 1px 4px #0d315f40}
+input[type=range]:active::-moz-range-thumb{transform:scale(.94)}
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px #1769d240,0 1px 4px #0d315f40}
+.hint{font-size:11.5px;color:var(--mut);padding:8px 12px;border-bottom:1px solid var(--line);line-height:1.35}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px}
+.presets .btn{text-align:left;font-size:12px}
+
+/* Contenido dentro de salidas / resultados */
+#out>*+*{margin-top:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.kpi{background:var(--panel);padding:9px 11px}
+.kpi b{display:block;font-family:var(--mono);font-size:20px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi b.hl{color:var(--acc)}
+.kpi small{color:var(--mut);font-size:11px}
+.warn{border:1px solid var(--bad);color:var(--bad);padding:8px 12px;font-size:12.5px}
+.warn.ok{border-color:var(--line);color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--line);padding:12px}
+.card h2{margin:0 0 2px;font-size:14.5px;font-weight:700}
+.card .sub{color:var(--mut);font-size:12px;margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:1250px){.grid2.w{grid-template-columns:1fr 1fr}}
+canvas{display:block;width:100%;height:270px;touch-action:pan-y}
+canvas.sm{height:220px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:8px}
+.legend button{background:transparent;border:1px solid var(--line);padding:4px 7px;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:34px;color:var(--text)}
+.legend button.off{opacity:.4}
+.legend i{display:inline-block;width:13px;height:3px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:600}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td:first-child{font-family:var(--sans)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.flowwrap{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.flowwrap{grid-template-columns:minmax(280px,360px) 1fr}}
+svg text{font-family:var(--sans)}
+
+/* Ecuaciones del apartado de modelos (notación de libro, mismo tamaño del resto del texto) */
+#models details.grp:last-of-type{border-bottom:0}
+#models sub,#models sup{line-height:0}
+.eq{padding:10px 12px;margin:8px 0 2px;background:var(--panel2);border:1px solid var(--line);overflow-x:auto}
+.eq .m{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1em;line-height:1.6;white-space:nowrap;margin:10px 0}
+.eq .m:first-child{margin-top:2px}
+.eq .m:last-child{margin-bottom:2px}
+.eq .rm{font-style:normal}
+.eq sub,.eq sup{font-size:0.72em}
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 3px}
+.frac .nu{display:block;padding:0 4px 1px;border-bottom:1px solid var(--text)}
+.frac .de{display:block;padding:1px 4px 0}
+.sq{display:inline-flex;vertical-align:middle}
+.sq .sy{font-size:1.3em;font-style:normal;line-height:1;align-self:center}
+.sq .bd{border-top:1px solid var(--text);padding:2px 5px 0 4px}
+.pw{display:inline-flex;align-items:center;vertical-align:middle}
+.pw .exp{font-size:0.72em;align-self:flex-start;margin-left:2px;line-height:1.4}
+.bp{font-size:1.9em;font-weight:300;line-height:0;font-style:normal;vertical-align:middle}
+.cases{display:inline-flex;align-items:center;vertical-align:middle}
+.cases .br{align-self:stretch;width:7px;border:2px solid var(--text);border-right:0;margin-right:8px;flex:none}
+.cases .rs{display:inline-flex;flex-direction:column}
+.cases .rs>span{margin:4px 0}
+.lim{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-style:normal}
+.lim .op{font-size:1.5em;line-height:1}
+.lim .un{font-size:0.68em;font-style:italic;line-height:1.2}
+.foot{color:var(--mut);font-size:11.5px;padding:6px 2px 24px}
+.foot a{color:var(--acc)}
+.u-bad{color:var(--bad)}.u-ok{color:var(--ok)}
+
+/* Ajustes compactos para móvil */
+@media(max-width:700px){
+  .top{padding:8px 10px 6px}
+  .top h1{font-size:15px}
+  .bar{padding:5px 8px;gap:5px 6px}
+  .bar .btn{padding:5px 8px;min-height:36px;font-size:12px}
+  #speed{order:5;flex:1 1 100%}
+  #speed button{flex:1;min-width:0;padding:6px 0}
+  .clock{font-size:11.5px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi{padding:7px 8px}
+  .kpi b{font-size:17px}
+  .card{padding:10px}
+  .card h2{font-size:13.5px}
+  canvas{height:220px}
+  canvas.sm{height:190px}
+  .presets{grid-template-columns:1fr}
+
+}
+/* Panel operacional compacto para escritorio */
+.ctl{padding:8px 0 5px}
+.ctl-h{align-items:center;gap:8px}
+.ctl-h .lbl{flex:1;min-width:0;line-height:1.25;font-weight:500}
+.valuebox{display:flex;align-items:center;flex:none;gap:5px}
+.valuebox input{box-sizing:border-box;width:76px;height:29px;padding:3px 7px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--acc);font:600 13px var(--mono);text-align:right;appearance:textfield;-moz-appearance:textfield}
+.valuebox input::-webkit-inner-spin-button,.valuebox input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.valuebox input:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+.valuebox .unit{width:35px;color:var(--mut);font:11px var(--mono);white-space:nowrap}
+.ctl-b{margin-top:2px}
+.ctl-b input[type=range]{height:24px;touch-action:auto}
+
+#cCum{height:clamp(340px,42vw,490px)}
+.granplot{max-width:960px;margin:0 auto;width:100%}
+.grantabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.grantabs button[aria-selected="true"]{border-color:var(--acc);color:var(--acc);font-weight:700}
+#granTable th{white-space:normal;min-width:100px}#granTable td:first-child{white-space:nowrap}#granTable tfoot{font-weight:700;background:var(--panel2)}
+#granTable td:last-child,#granTable th:last-child{color:var(--acc);font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>EMHA | Simulador Integral de Planta</h1>
+<p>Simulación de procesos, balances de masa, evaluación de parámetros operacionales y análisis del desempeño metalúrgico.</p>
+<p><strong>Módulo 01 · Chancado y clasificación</strong></p>
+<p>Desarrollado por Juan Soto Shee · <a href="mailto:juan.soto@metkintics.cl">juan.soto@metkintics.cl</a></p>
+</header>
+<div class="bar" id="bar">
+<button class="btn pri" id="bPlay">Iniciar</button>
+<button class="btn" id="bReset">Reiniciar</button>
+<button aria-label="Cambiar tema" class="btn" id="bTheme" type="button">Modo oscuro</button>
+<span class="clock" id="clock">Día 0 · 00:00</span>
+<div aria-label="Velocidad de simulación" class="seg" id="speed" role="group">
+<button data-s="1">1x</button><button data-s="2">2x</button><button class="on" data-s="5">5x</button><button data-s="10">10x</button><button data-s="20">20x</button>
+</div>
+<div aria-live="off" class="mini" id="mini"></div>
+</div>
+<main class="app-container" id="appContainer">
+<!-- Panel de controles con scroll independiente -->
+<aside aria-label="Controles y parámetros" id="controls"></aside>
+<!-- Divisor para arrastrar y cambiar proporción -->
+<div aria-orientation="vertical" class="splitter" id="splitter" role="separator" tabindex="0" title="Arrastra para redimensionar los paneles">
+<div class="handle"></div>
+</div>
+<!-- Panel de resultados y gráficas con scroll independiente -->
+<section aria-label="Resultados y gráficos" id="out">
+<div class="kpis" id="kpis"></div>
+<div class="warn ok" id="warn"></div>
+<section aria-labelledby="massTitle" class="card">
+<h2 id="massTitle">Balance de masa · sólidos secos</h2>
+<p class="sub">Balance de sólidos secos en circuito abierto. Las sobrecargas se advierten sin limitar la alimentación solicitada.</p>
+<div aria-live="off" class="sub" id="massSummary"></div>
+<details class="grp">
+<summary><span>Detalle por equipo y corrientes</span><span class="n">t/h</span></summary>
+<div class="tw" id="massTable"></div>
+<p class="sub">Residuo = entrada menos salida.</p>
+<div class="tw" id="massStreams"></div>
+</details>
+<details class="grp">
+<summary>Balance acumulado (t)</summary>
+<div class="tw" id="massInventory"></div>
+<p class="sub">Balance acumulado sin inventario intermedio modelado.</p>
+</details>
+</section>
+<div class="card">
+<h2>Diagrama de flujo del circuito</h2>
+<p class="sub">Harnero inicial: gruesos a CH1 y finos a CH2. Descargas combinadas.</p>
+<div class="flowwrap">
+<div id="flow"></div>
+<div>
+<div class="sechead">Resumen por etapa</div>
+<div class="tw" id="tStages"></div>
+<div class="sechead" style="margin-top:14px">Clasificación (harneros)</div>
+<div class="tw" id="tScreens"></div>
+<p class="sub" id="rrNote" style="margin-top:10px"></p>
+</div>
+</div>
+</div>
+<div class="card">
+<h2>Análisis granulométrico</h2>
+<div class="grantabs" role="tablist" aria-label="Granulometría"><button class="btn" id="granCurveBtn" role="tab" aria-selected="true" aria-controls="granCurve">Curvas granulométricas</button><button class="btn" id="granTableBtn" role="tab" aria-selected="false" aria-controls="granData">Tabla de granulometría</button></div>
+<div id="granCurve" role="tabpanel" aria-labelledby="granCurveBtn"><p class="sub">Pasante acumulado (%) · Tamaño de partícula (in), escala logarítmica. Líneas guía: 80 % y 0,750 in. Haz clic en la leyenda para ocultar curvas.</p><div class="granplot"><canvas id="cCum"></canvas><div class="legend" id="lCum"></div></div></div>
+<div id="granData" role="tabpanel" aria-labelledby="granTableBtn" hidden><p class="sub">Distribución calculada por clases del modelo. Cada columna se normaliza respecto a su propia corriente.</p><div class="seg" id="granModes" style="display:inline-flex;margin-bottom:12px"><button class="on" data-mode="pass">Pasante acumulado (%)</button><button data-mode="ret">Retenido parcial (%)</button><button data-mode="mass">Flujo por fracción (t/h)</button></div><div class="tw" id="granTable"></div></div>
+</div>
+<div class="grid2 w">
+<div class="card">
+<h2>Razón de reducción R80 por etapa</h2>
+<p class="sub">R80 = F80 / P80 de cada chancador y del circuito completo.</p>
+<canvas class="sm" id="cRR"></canvas>
+</div>
+<div class="card">
+<h2>Carga por equipo vs. capacidad</h2>
+<p class="sub">Barra = t/h procesadas. Contorno = capacidad estimada (en rojo si hay sobrecarga).</p>
+<canvas class="sm" id="cLoad"></canvas>
+</div>
+</div>
+<div class="grid2 w">
+<div class="card">
+<h2>Funciones de clasificación</h2>
+<p class="sub">Chancadores: probabilidad de ser quebrado (Whiten). Harneros: % que va a sobretamaño.</p>
+<canvas id="cPart"></canvas><div class="legend" id="lPart"></div>
+</div>
+<div class="card">
+<h2>Distribución por fracción</h2>
+<p class="sub">% en peso en cada fracción de tamaño: alimentación fresca vs. producto final.</p>
+<canvas id="cHist"></canvas><div class="legend" id="lHist"></div>
+</div>
+</div>
+<div class="grid2 w">
+<div class="card">
+<h2>Alimentación fresca (t/h)</h2>
+<p class="sub">Historial de alimentación solicitada (sin restricción automática).</p>
+<canvas class="sm" id="cDome"></canvas>
+</div>
+<div class="card">
+<h2>P80 del producto final (in)</h2>
+<p class="sub">Historial en el tiempo simulado. Línea punteada: meta ¾".</p>
+<canvas class="sm" id="cP80"></canvas>
+</div>
+</div>
+<section aria-labelledby="modelsTitle" class="card" id="models">
+<h2 id="modelsTitle">Modelos utilizados</h2>
+<p class="sub">Formulación matemática de los modelos implementados en el simulador, en notación tradicional. Toca cada modelo para desplegar sus ecuaciones.</p>
+<details class="grp">
+<summary><span>1. Distribución granulométrica de alimentación · Rosin–Rammler</span><span class="n">3 ecuaciones</span></summary>
+<div class="body">
+<p class="sub">La distribución acumulada se ajusta para que el F<sub>80</sub> sea el tamaño al que pasa el 80 % de la masa; después se discretiza en las clases de tamaño del simulador. F(d) es la fracción másiva que pasa el tamaño d.</p>
+<div class="eq">
+<div class="m">d<sub>63</sub> = <span class="frac"><span class="nu">F<sub>80</sub></span><span class="de">(<span class="rm">ln</span> 5)<sup>1/n</sup></span></span></div>
+<div class="m">F(d) = 1 − e<sup>−(d / d<sub>63</sub>)ⁿ</sup></div>
+<div class="m">f<sub>i</sub> = <span class="frac"><span class="nu">F(d<sub>i</sub>) − F(d<sub>i+1</sub>)</span><span class="de">F(d<sub>máx</sub>)</span></span> <span class="rm">,   d<sub>máx</sub> = 1000 mm</span></div>
+</div>
+</div>
+</details>
+<details class="grp">
+<summary><span>2. Chancado · clasificación de Whiten y fragmentos de Broadbent–Callcott</span><span class="n">6 ecuaciones</span></summary>
+<div class="body">
+<p class="sub">C(d) representa la fracción con probabilidad de quebrantamiento para un tamaño d y un CSS dado; los tamaños K<sub>1</sub> y K<sub>2</sub> delimitan la zona de transición. M<sub>ji</sub> distribuye los fragmentos generados entre las clases de tamaño.</p>
+<div class="eq">
+<div class="m">K<sub>1</sub> = k<sub>1</sub> · CSS <span class="rm">,  </span> K<sub>2</sub> = <span class="rm">máx</span>(k<sub>2</sub>, k<sub>1</sub> + 0,1) · CSS</div>
+<div class="m">C(d) = <span class="cases"><span class="br"></span><span class="rs">
+<span>0 <span class="rm">,</span>  d ≤ K<sub>1</sub></span>
+<span>1 − <span class="pw"><span class="bp">(</span><span class="frac"><span class="nu">K<sub>2</sub> − d</span><span class="de">K<sub>2</sub> − K<sub>1</sub></span></span><span class="bp">)</span><span class="exp">2</span></span> <span class="rm">,</span>  K<sub>1</sub> &lt; d &lt; K<sub>2</sub></span>
+<span>1 <span class="rm">,</span>  d ≥ K<sub>2</sub></span>
+</span></span></div>
+<div class="m">B(x, y) = <span class="frac"><span class="nu">1 − e<sup>− <span class="rm">mín</span>(x, y) / (b · y)</sup></span><span class="de">1 − e<sup>−1 / b</sup></span></span></div>
+<div class="m">M<sub>ji</sub> = B(S<sub>j</sub>, D<sub>i</sub>) − B(S<sub>j+1</sub>, D<sub>i</sub>)</div>
+<div class="m">x<sub>j</sub> = <span class="frac"><span class="nu">m<sub>j</sub> + <span class="lim"><span class="op">Σ</span><span class="un">i &lt; j</span></span> M<sub>ji</sub> · C(D<sub>i</sub>) · x<sub>i</sub></span><span class="de">1 − M<sub>jj</sub> · C(D<sub>j</sub>)</span></span> <span class="rm">,  </span> p<sub>j</sub> = [1 − C(D<sub>j</sub>)] · x<sub>j</sub></div>
+<div class="m">b<sub>ef,i</sub> = <span class="rm">mín</span> [ 1,3 ;  b<sub>i</sub> <span class="pw"><span class="bp">(</span><span class="frac"><span class="nu">Wi<sub>i</sub></span><span class="de">13</span></span><span class="bp">)</span><span class="exp">0,30</span></span> ]</div>
+</div>
+<p class="sub">El parámetro b controla la distribución de tamaños del producto quebrado; en el simulador se ajusta con el Work Index, .</p>
+</div>
+</details>
+<details class="grp">
+<summary><span>3. Clasificación en harneros · curva logística con bypass de finos</span><span class="n">2 ecuaciones</span></summary>
+<div class="body">
+<p class="sub">E(d) es la fracción que reporta al sobretamaño; el complemento pasa al bajo tamaño. β representa el bypass de finos al sobretamaño, fac el corte relativo (d<sub>50</sub> / abertura), a la abertura de malla y α la nitidez de la separación.</p>
+<div class="eq">
+<div class="m">E(d) = β + <span class="frac"><span class="nu">1 − β</span><span class="de">1 + <span class="pw"><span class="bp">(</span><span class="frac"><span class="nu"><span class="rm">fac</span> · a</span><span class="de">d</span></span><span class="bp">)</span><span class="exp">α</span></span></span></span></div>
+<div class="m">m<sub>OV</sub> = m · E(d) <span class="rm">,  </span> m<sub>UND</sub> = m · [1 − E(d)]</div>
+</div>
+<p class="sub">OV = sobretamaño (sigue al chancador siguiente); UND = bajo tamaño (pasa de largo la etapa).</p>
+</div>
+</details>
+<details class="grp">
+<summary><span>4. Energía específica · ley de Bond</span><span class="n">2 ecuaciones</span></summary>
+<div class="body">
+<p class="sub">Los tamaños F<sub>80</sub> y P<sub>80</sub> se expresan en micrómetros dentro de la expresión (la interfaz usa pulgadas; el motor convierte a mm y multiplica por 1000). Pot<sub>i</sub> es la potencia estimada de la etapa i y w<sub>esp</sub> la energía específica global del circuito.</p>
+<div class="eq">
+<div class="m">W = 10 · Wi · <span class="pw"><span class="bp">(</span><span class="frac"><span class="nu">1</span><span class="de"><span class="sq"><span class="sy">√</span><span class="bd">P<sub>80</sub></span></span></span></span> − <span class="frac"><span class="nu">1</span><span class="de"><span class="sq"><span class="sy">√</span><span class="bd">F<sub>80</sub></span></span></span></span><span class="bp">)</span></span></div>
+<div class="m"><span class="rm">Pot</span><sub>i</sub> = W<sub>i</sub> · T<sub>alim,i</sub> <span class="rm">,  </span> w<sub>esp</sub> = <span class="frac"><span class="nu"><span class="lim"><span class="op">Σ</span><span class="un">i</span></span> <span class="rm">Pot</span><sub>i</sub></span><span class="de">T<sub>fresca</sub></span></span></div>
+</div>
+</div>
+</details>
+
+</section>
+<div class="foot">EMHA · Modelo preliminar no calibrado. Capacidades y potencias iniciales referenciales. Modelos Whiten, Broadbent–Callcott, Rosin–Rammler y Bond.</div>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+/* ---- utilidades ---- */
+const $=id=>document.getElementById(id);
+function fmt(v,d){d=d||0;if(v==null||!isFinite(v))return"—";return v.toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});}
+const COL={feed:"#596579",p1:"#1769d2",ovA:"#6b4eff",p2:"#00857a",ovB:"#a23b72",p3:"#a66b00",prod:"#d95f02",bad:"#b42318",grid:"#d8e4f1",txt:"#40536b",minor:"#edf2f7",axis:"#8da1b8",value:"#172b45"};
+function updateChartTheme(){
+  const s=getComputedStyle(document.documentElement);
+  COL.feed=s.getPropertyValue("--c-feed").trim();COL.p1=s.getPropertyValue("--c-p1").trim();
+  COL.ovA=s.getPropertyValue("--c-ovA").trim();COL.p2=s.getPropertyValue("--c-p2").trim();
+  COL.ovB=s.getPropertyValue("--c-ovB").trim();COL.p3=s.getPropertyValue("--c-p3").trim();
+  COL.prod=s.getPropertyValue("--c-prod").trim();COL.bad=s.getPropertyValue("--c-bad").trim();
+  COL.grid=s.getPropertyValue("--chart-grid").trim();COL.txt=s.getPropertyValue("--chart-text").trim();
+  COL.minor=s.getPropertyValue("--chart-minor").trim();COL.axis=s.getPropertyValue("--chart-axis").trim();COL.value=s.getPropertyValue("--chart-value").trim();
+}
+
+/* ---- clases de tamaño ---- */
+const N=32;
+const S=[],D=[];
+for(let i=0;i<N;i++){S.push(1000/Math.pow(Math.SQRT2,i));D.push(S[i]/Math.pow(2,0.25));}
+const TARGET=19.05;
+const zeros=()=>new Array(N).fill(0);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+
+/* ---- parámetros ---- */
+const CFG=[
+ {crit:true,title:"Variables operacionales",items:[
+ {id:"feed",label:"Alimentación fresca",unit:"t/h",min:0,max:30,step:0.1,def:3,dec:2,free:true},
+ {id:"apA",label:"Abertura harnero inicial",unit:"mm",min:0.01,max:150,step:0.1,def:50.8,dec:2,free:true},
+ {id:"css1",label:"CSS primario",unit:"mm",min:0.01,max:150,step:0.1,def:50.8,dec:2,free:true},
+ {id:"css2",label:"CSS secundario",unit:"mm",min:0.01,max:100,step:0.1,def:15,dec:2,free:true}]},
+ {title:"Alimentación y mineral",items:[
+  {id:"F80",label:"F80 de la alimentación fresca",unit:"mm",min:1,max:900,step:1,def:150,dec:0,free:true},
+  {id:"nu",label:"Uniformidad de la granulometría (n)",unit:"",min:0.6,max:1.5,step:0.05,def:0.9,dec:2},
+  {id:"Wi1",label:"Work Index Bond (Wi) · chancado 1",unit:"kWh/t",min:6,max:22,step:0.5,def:13,dec:1},
+  {id:"Wi2",label:"Work Index Bond (Wi) · chancado 2",unit:"kWh/t",min:6,max:22,step:0.5,def:13,dec:1}
+ ]},
+ {title:"Quebrantamiento (modelo Whiten)",items:[
+  {id:"k1f",label:"K1 / CSS (tamaño sin quiebre)",unit:"",min:0.3,max:0.9,step:0.05,def:0.5,dec:2},
+  {id:"k2f",label:"K2 / CSS (siempre quebrado)",unit:"",min:1.0,max:2.5,step:0.05,def:1.6,dec:2},
+  {id:"b1",label:"Finura del producto, chancador 1 (b)",unit:"",min:0.2,max:1.0,step:0.05,def:0.55,dec:2},
+  {id:"b2",label:"Finura del producto, chancador 2 (b)",unit:"",min:0.2,max:1.0,step:0.05,def:0.45,dec:2}
+ ]},
+ {title:"Harnero (eficiencia de clasificación)",items:[
+  {id:"fac",label:"d50 / abertura",unit:"",min:0.6,max:1.1,step:0.01,def:0.85,dec:2},
+  {id:"al",label:"Nitidez de la partición (α)",unit:"",min:2,max:10,step:0.5,def:5,dec:1},
+  {id:"bf",label:"Finos mal clasificados al sobretamaño",unit:"%",min:0,max:20,step:1,def:6,dec:0}
+ ]},
+ {title:"Capacidades y potencias referenciales",items:[
+ {id:"cap1",label:"Capacidad nominal CH1",unit:"t/h",min:0.01,max:50,step:0.1,def:5,dec:2,free:true},
+ {id:"capSec",label:"Capacidad nominal CH2",unit:"t/h",min:0.01,max:50,step:0.1,def:5,dec:2,free:true},
+ {id:"pw1",label:"Potencia instalada CH1",unit:"kW",min:0.01,max:100,step:0.1,def:15,dec:2,free:true},
+ {id:"pw2",label:"Potencia instalada CH2",unit:"kW",min:0.01,max:100,step:0.1,def:15,dec:2,free:true}]}];
+const PRESETS=[{n:"Caso preliminar",v:{}},{n:"Mineral duro",v:{Wi1:17,Wi2:17}},{n:"Mineral blando",v:{Wi1:9,Wi2:9}}];
+const P={};CFG.forEach(g=>g.items.forEach(it=>P[it.id]=it.def));
+const DEF=Object.assign({},P);
+const inch=v=>v==null?null:v/25.4;
+const ITEMS={};CFG.forEach(g=>g.items.forEach(it=>ITEMS[it.id]=it));
+
+/* ---- modelo ---- */
+function feedDist(F80,n){
+  const d63=F80/Math.pow(Math.log(5),1/n);
+  const F=x=>1-Math.exp(-Math.pow(x/d63,n));
+  const Fm=F(1000),p=[];
+  for(let i=0;i<N;i++)p.push(F(S[i])/Fm);
+  p.push(0);
+  const m=[];for(let i=0;i<N;i++)m.push(p[i]-p[i+1]);
+  m[0]+=1-p[0];return m;
+}
+const BMc={};
+function Bmat(b){
+  const key=b.toFixed(3);if(BMc[key])return BMc[key];
+  const Bc=(x,y)=>{x=Math.min(x,y);return (1-Math.exp(-(x/y)/b))/(1-Math.exp(-1/b));};
+  const M=[];for(let j=0;j<N;j++)M.push(zeros());
+  for(let i=0;i<N;i++){
+    for(let j=i;j<N;j++){
+      const up=Bc(S[j],D[i]);
+      const lo=(j<N-1)?Bc(S[j+1],D[i]):0;
+      M[j][i]=up-lo;
+    }
+  }
+  BMc[key]=M;return M;
+}
+function Cfun(sz,css){
+  const K1=P.k1f*css,K2=Math.max(P.k2f,P.k1f+0.1)*css;
+  if(sz>=K2)return 1;if(sz<=K1)return 0;
+  const t=(K2-sz)/(K2-K1);return 1-t*t;
+}
+function crush(m,css,b){
+  const M=Bmat(b),C=D.map(d=>Cfun(d,css)),x=zeros();
+  for(let j=0;j<N;j++){
+    let acc=0;
+    for(let i=0;i<j;i++)acc+=M[j][i]*C[i]*x[i];
+    x[j]=(m[j]+acc)/(1-M[j][j]*C[j]);
+  }
+  return x.map((v,j)=>(1-C[j])*v);
+}
+function Efun(sz,ap){
+  const bf=P.bf/100;
+  return bf+(1-bf)/(1+Math.pow(P.fac*ap/sz,P.al));
+}
+function screen(m,ap){
+  const ov=zeros(),un=zeros();
+  for(let i=0;i<N;i++){const E=Efun(D[i],ap);ov[i]=m[i]*E;un[i]=m[i]*(1-E);}
+  return [ov,un];
+}
+function passArr(m){
+  const t=sum(m),p=zeros();if(t<=1e-9)return null;
+  let acc=0;for(let i=N-1;i>=0;i--){acc+=m[i];p[i]=acc/t;}return p;
+}
+function sizeAt(m,q){
+  const p=passArr(m);if(!p)return null;
+  if(q<=p[N-1])return S[N-1];
+  for(let i=0;i<N-1;i++){
+    if(p[i]>=q&&q>p[i+1]){
+      if(p[i+1]<=0||p[i]<=p[i+1])return S[i];
+      const t=(Math.log(q)-Math.log(p[i+1]))/(Math.log(p[i])-Math.log(p[i+1]));
+      return Math.exp(Math.log(S[i+1])+t*(Math.log(S[i])-Math.log(S[i+1])));
+    }
+  }
+  return S[0];
+}
+function passAt(m,x){
+  const p=passArr(m);if(!p)return null;
+  for(let i=0;i<N-1;i++){
+    if(S[i]>=x&&x>S[i+1]){
+      if(p[i+1]<=0)return p[i+1];
+      const t=(Math.log(x)-Math.log(S[i+1]))/(Math.log(S[i])-Math.log(S[i+1]));
+      return Math.exp(Math.log(p[i+1])+t*(Math.log(p[i])-Math.log(p[i+1])));
+    }
+  }
+  return x>=S[0]?1:p[N-1];
+}
+/* Work Index de Bond: energía específica, dureza -> finura del producto y capacidad */
+const WI_REF=13;      /* Wi de referencia (kWh/t) para el que se definen b y capacidades base */
+const WI_B_EXP=0.30;  /* exponente: Wi alto -> fragmentos más gruesos (b mayor) */
+const WI_CAP_EXP=0.50;/* exponente: Wi alto -> menor capacidad mecánica */
+function bEff(i){return Math.min(1.3,P["b"+i]*Math.pow(P["Wi"+i]/WI_REF,WI_B_EXP));}
+function capWiF(i){return Math.pow(WI_REF/P["Wi"+i],WI_CAP_EXP);}
+function bondW(F80,P80,Wi){
+  if(!F80||!P80||P80>=F80)return 0;
+  return 10*Wi*(1/Math.sqrt(P80*1000)-1/Math.sqrt(F80*1000));
+}
+
+let R=null;
+function solve(){
+ const f=feedDist(P.F80,P.nu).map(v=>v*P.feed),[ovA,unA]=screen(f,P.apA);
+ const P1=crush(ovA,P.css1,bEff(1)),P2=crush(unA,P.css2,bEff(2)),prod=P1.map((v,i)=>v+P2[i]);
+ const o={f,ovA,unA,P1,P2,prod};
+ for(const [k,m] of Object.entries({tf:f,tOvA:ovA,tUnA:unA,t1:P1,t2:P2,tProd:prod}))o[k]=sum(m);
+ for(const [k,m] of Object.entries({f80:f,ovA80:ovA,unA80:unA,p1:P1,p2:P2,pp:prod}))o[k]=sizeAt(m,.8);
+ const rr=(a,b)=>a&&b?a/b:null;
+ o.rr1=rr(o.ovA80,o.p1);o.rr2=rr(o.unA80,o.p2);o.rrG=rr(o.f80,o.pp);o.pass19=passAt(prod,TARGET);
+ o.cap1=P.cap1;o.capSec=P.capSec;o.u1=o.tOvA/o.cap1*100;o.u2=o.tUnA/o.capSec*100;
+ o.kw1=bondW(o.ovA80,o.p1,P.Wi1)*o.tOvA;o.kw2=bondW(o.unA80,o.p2,P.Wi2)*o.tUnA;o.kwT=o.kw1+o.kw2;o.kwht=o.tf?o.kwT/o.tf:0;R=o;
+}
+/* ---- controles ---- */
+const els={};
+function snap(it,v){
+  if(it.free)return Number.isFinite(v)&&v>= (it.id==="feed"?0:Number.MIN_VALUE)?v:P[it.id];
+  v=Math.round(v/it.step)*it.step;
+  v=Math.min(it.max,Math.max(it.min,v));
+  return parseFloat(v.toFixed(4));
+}
+function setVal(id,v){
+  const it=ITEMS[id];
+  if(it.type==="toggle"){P[id]=v;}else{P[id]=snap(it,v);}
+  syncOne(id);scheduleSolve();
+}
+function syncOne(id){
+  const it=ITEMS[id],e=els[id];if(!e)return;
+  if(it.type==="toggle"){e.btns.forEach((b,k)=>b.classList.toggle("on",k===P[id]));return;}
+  if(it.free){e.input.max=Math.max(it.max,P[id]*1.2)/(it.unit==="mm"?25.4:1);e.input.min=Math.min(it.min,P[id])/(it.unit==="mm"?25.4:1);}
+  const factor=it.unit==="mm"?25.4:1;
+  e.num.value=Number((P[id]/factor).toFixed(it.unit==="mm"?3:8));
+  e.input.value=P[id]/factor;
+  const lo=Number(e.input.min),hi=Number(e.input.max);
+  e.input.style.setProperty('--range-progress',Math.max(0,Math.min(100,(Number(e.input.value)-lo)/(hi-lo)*100))+'%');
+}
+function build(){
+  const root=$("controls");
+  root.innerHTML="";
+  const controlGroups=CFG;
+  controlGroups.forEach(g=>{
+    const wrap=document.createElement(g.crit?"div":"details");
+    wrap.className=g.crit?"crit":"grp";
+    let body=wrap;
+    if(g.crit){wrap.innerHTML='<h3>'+g.title+'</h3>';}
+    else{
+      const sm=document.createElement("summary");
+      sm.innerHTML='<span>'+g.title+'</span><span class="n">'+g.items.length+' variables</span>';
+      wrap.appendChild(sm);
+      body=document.createElement("div");body.className="body";wrap.appendChild(body);
+    }
+    g.items.forEach(it=>{
+      const row=document.createElement("div");row.className="ctl";
+      if(it.type==="toggle"){
+        row.innerHTML='<div class="ctl-h"><span class="lbl">'+it.label+'</span></div>';
+        const sg=document.createElement("div");sg.className="seg";sg.style.marginTop="4px";
+        const btns=it.opts.map((o,k)=>{const b=document.createElement("button");b.textContent=o;b.style.fontFamily="var(--sans)";b.style.minWidth="90px";
+          b.addEventListener("click",()=>setVal(it.id,k));sg.appendChild(b);return b;});
+        row.appendChild(sg);els[it.id]={btns};
+      }else{
+        row.innerHTML='<div class="ctl-h"><span class="lbl"></span><div class="valuebox"><input type="number"><span class="unit"></span></div></div><div class="ctl-b"><input type="range"></div>';
+        const input=row.querySelector('input[type=range]'),num=row.querySelector('input[type=number]');
+        row.querySelector('.lbl').textContent=it.label;const factor=it.unit==='mm'?25.4:1; const unit=it.unit==='mm'?'in':it.unit; row.querySelector('.unit').textContent=unit||'';
+        input.min=it.min/factor;input.max=it.max/factor;input.step=factor===1?it.step:0.01;input.setAttribute('aria-label',it.label+' ajuste rápido');
+        num.step=it.free||factor!==1?'any':it.step;num.min=it.free?(it.id==='feed'?0:0.000001):it.min/factor;if(!it.free)num.max=it.max/factor;
+        num.setAttribute('aria-label',it.label+' '+(unit||''));els[it.id]={input,num};
+        num.addEventListener('change',()=>setVal(it.id,num.valueAsNumber*factor));
+        num.addEventListener('keydown',ev=>{if(ev.key==='Enter')num.blur();});
+        input.addEventListener('input',()=>setVal(it.id,input.valueAsNumber*factor));
+      }
+      body.appendChild(row);
+    });
+    root.appendChild(wrap);
+  });
+  const pg=document.createElement("details");pg.className="grp";
+  pg.innerHTML='<summary><span>Escenarios rápidos</span><span class="n">'+PRESETS.length+'</span></summary>';
+  const pb=document.createElement("div");pb.className="presets";
+  PRESETS.forEach(pr=>{const b=document.createElement("button");b.className="btn";b.textContent=pr.n;
+    b.addEventListener("click",()=>{Object.keys(DEF).forEach(k=>P[k]=DEF[k]);Object.keys(pr.v).forEach(k=>P[k]=pr.v[k]);Object.keys(ITEMS).forEach(syncOne);scheduleSolve();});
+    pb.appendChild(b);});
+  pg.appendChild(pb);root.appendChild(pg);
+  Object.keys(ITEMS).forEach(syncOne);
+}
+
+
+/* ---- gestor del divisor interactivo (Splitter) en PC y móvil ---- */
+function initSplitter(){
+  const splitter=$("splitter");
+  const container=$("appContainer");
+  const controls=$("controls");
+  let dragging=false;
+
+  function updatePos(val){
+    val=Math.round(val);
+    document.documentElement.style.setProperty("--split-pos",val+"px");
+    try{localStorage.setItem("sim_split_pos",val);}catch(e){}
+    requestAnimationFrame(()=>{if(R){drawStatic();drawTime();}});
+  }
+
+  // Restaurar tamaño guardado si existe
+  try{
+    const saved=localStorage.getItem("sim_split_pos");
+    if(saved){
+      const isMobile=window.innerWidth<=850;
+      const num=parseInt(saved,10);
+      if(!isNaN(num)){
+        if(isMobile && num>=160 && num<window.innerHeight*0.75){
+          document.documentElement.style.setProperty("--split-pos",num+"px");
+        } else if(!isMobile && num>=280 && num<=650){
+          document.documentElement.style.setProperty("--split-pos",num+"px");
+        }
+      }
+    }
+  }catch(e){}
+
+  splitter.addEventListener("pointerdown",e=>{
+    dragging=true;
+    splitter.classList.add("active");
+    splitter.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  splitter.addEventListener("pointermove",e=>{
+    if(!dragging)return;
+    const isMobile=window.innerWidth<=850;
+    const rect=container.getBoundingClientRect();
+    if(isMobile){
+      const pos=e.clientY-rect.top;
+      const minH=160;
+      const maxH=rect.height-140;
+      if(pos>=minH && pos<=maxH) updatePos(pos);
+    } else {
+      const pos=e.clientX-rect.left;
+      const minW=280;
+      const maxW=Math.min(650,rect.width-360);
+      if(pos>=minW && pos<=maxW) updatePos(pos);
+    }
+  });
+
+  const stopDrag=e=>{
+    if(dragging){
+      dragging=false;
+      splitter.classList.remove("active");
+      try{splitter.releasePointerCapture(e.pointerId);}catch(err){}
+    }
+  };
+  splitter.addEventListener("pointerup",stopDrag);
+  splitter.addEventListener("pointercancel",stopDrag);
+
+  // Soporte teclado para accesibilidad
+  splitter.addEventListener("keydown",e=>{
+    const isMobile=window.innerWidth<=850;
+    const step=20;
+    let curr=isMobile?controls.offsetHeight:controls.offsetWidth;
+    if(isMobile){
+      if(e.key==="ArrowUp"){updatePos(curr-step);e.preventDefault();}
+      if(e.key==="ArrowDown"){updatePos(curr+step);e.preventDefault();}
+    } else {
+      if(e.key==="ArrowLeft"){updatePos(curr-step);e.preventDefault();}
+      if(e.key==="ArrowRight"){updatePos(curr+step);e.preventDefault();}
+    }
+  });
+}
+
+/* ---- simulación temporal ---- */
+const sim={run:false,speed:5,t:0,cumIn:0,cumOut:0,inflow:0,thru:0,hist:[],lastH:-1};
+function resetSim(){Object.assign(sim,{t:0,cumIn:0,cumOut:0,inflow:0,thru:0,hist:[],lastH:-1});}
+function adjustDomeCapacity(){}
+function stepSim(h){if(!R||h<=0)return;sim.t+=h;sim.inflow=sim.thru=R.tf;sim.cumIn+=R.tf*h;sim.cumOut+=R.tProd*h;if(sim.t-sim.lastH>=.5){sim.lastH=sim.t;sim.hist.push({t:sim.t,dome:R.tf,p80:R.pp});if(sim.hist.length>1200)sim.hist.shift();}}
+/* ---- gráficos ---- */
+function prep(c){
+  const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const w=Math.max(10,r.width),h=Math.max(10,r.height);
+  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+  const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);return {g,w,h};
+}
+function drawXY(c,o){
+  const {g,w,h}=prep(c);
+  const L=w<420?34:40,Rr=10,T=10,B=26,pw=w-L-Rr,ph=h-T-B;
+  const X=o.log?v=>L+(Math.log(v)-Math.log(o.xmin))/(Math.log(o.xmax)-Math.log(o.xmin))*pw:v=>L+(v-o.xmin)/(o.xmax-o.xmin)*pw;
+  const Y=v=>T+ph-(v-o.ymin)/(o.ymax-o.ymin)*ph;
+  g.font="11px "+getComputedStyle(document.body).fontFamily;
+  g.textBaseline="middle";
+  g.textAlign="right";
+  o.yticks.forEach(v=>{
+    g.strokeStyle=COL.grid;g.lineWidth=1;g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();
+    g.fillStyle=COL.txt;g.fillText(o.inchY?fmt(inch(v),2):fmt(v,0),L-6,Y(v));
+  });
+  g.textAlign="center";
+  o.xticks.forEach(t=>{
+    const x=X(t.v);
+    g.strokeStyle=t.minor?COL.minor:COL.grid;g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();
+    if(!t.minor){g.fillStyle=COL.txt;g.fillText(t.label,x,T+ph+14);}
+  });
+  g.strokeStyle=COL.axis;g.lineWidth=1.2;g.strokeRect(L,T,pw,ph);
+  g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();
+  (o.hlines||[]).forEach(l=>{g.setLineDash([4,4]);g.strokeStyle=l.color||COL.axis;g.beginPath();g.moveTo(L,Y(l.v));g.lineTo(L+pw,Y(l.v));g.stroke();});
+  (o.vlines||[]).forEach(l=>{g.setLineDash([4,4]);g.strokeStyle=l.color||COL.axis;g.beginPath();g.moveTo(X(l.v),T);g.lineTo(X(l.v),T+ph);g.stroke();});
+  g.setLineDash([]);
+  o.series.forEach(s=>{
+    if(!s.pts||s.pts.length<2)return;
+    g.strokeStyle=s.color;g.lineWidth=s.w||2;g.setLineDash(s.dash||[]);g.lineJoin="round";
+    g.beginPath();
+    const a=s.pts.map(p=>[X(p[0]),Y(p[1])]);
+    g.moveTo(a[0][0],a[0][1]);
+    if(o.log && a.every((p,i)=>!i||p[0]>a[i-1][0])){
+      const h=a.slice(1).map((p,i)=>p[0]-a[i][0]);
+      const d=h.map((v,i)=>(a[i+1][1]-a[i][1])/v);
+      const m=a.map((p,i)=>{if(i===0)return d[0];if(i===a.length-1)return d[d.length-1];if(d[i-1]*d[i]<=0)return 0;const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];return (w1+w2)/(w1/d[i-1]+w2/d[i]);});
+      for(let i=0;i<h.length;i++){const [x,y]=a[i], [xx,yy]=a[i+1], q=h[i]/3;const lo=Math.min(y,yy),hi=Math.max(y,yy);const clamp=v=>Math.max(lo,Math.min(hi,v));g.bezierCurveTo(x+q,clamp(y+m[i]*q),xx-q,clamp(yy-m[i+1]*q),xx,yy);}
+    }else a.slice(1).forEach(p=>g.lineTo(p[0],p[1]));
+    g.stroke();
+  });
+  g.setLineDash([]);g.restore();
+  g.textAlign="left";g.fillStyle=COL.txt;
+  (o.vlines||[]).forEach(l=>{if(l.label){g.fillText(l.label,Math.min(X(l.v)+4,L+pw-34),T+10);}});
+  (o.hlines||[]).forEach(l=>{if(l.label){g.fillText(l.label,L+4,Y(l.v)-8);}});
+}
+const LOGX=[];
+(function(){[0.001,0.01,0.1,1,10].forEach(dec=>{for(let k=1;k<=9;k++){const x=dec*k,v=x*25.4;if(v>=0.05&&v<=1000)LOGX.push({v,label:k===1?fmt(x,Math.max(0,-Math.round(Math.log10(dec)))):"",minor:k!==1});}});})();
+function drawBars(c,o){
+  const {g,w,h}=prep(c);
+  const L=w<420?34:40,Rr=8,T=22,B=34,pw=w-L-Rr,ph=h-T-B;
+  const mx=o.ymax;const Y=v=>T+ph-v/mx*ph;
+  g.font=(w<420?"10.5px ":"11px ")+getComputedStyle(document.body).fontFamily;g.textBaseline="middle";
+  const nt=4;g.textAlign="right";
+  for(let i=0;i<=nt;i++){const v=mx*i/nt;g.strokeStyle=COL.grid;g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.fillStyle=COL.txt;g.fillText(fmt(v,o.tickDec||0),L-6,Y(v));}
+  const n=o.items.length,slot=pw/n,bw=Math.min(54,slot*0.55);
+  o.items.forEach((it,i)=>{
+    const cx=L+slot*(i+0.5);
+    if(it.cap!=null){g.strokeStyle=it.value>it.cap?COL.bad:COL.axis;g.lineWidth=1.5;g.strokeRect(cx-bw/2-3,Y(it.cap),bw+6,Y(0)-Y(it.cap));}
+    g.fillStyle=it.color;g.fillRect(cx-bw/2,Y(it.value),bw,Y(0)-Y(it.value));
+    g.textAlign="center";g.fillStyle=COL.value;g.fillText(fmt(it.value,o.dec||0),cx,Math.min(Y(Math.max(it.value,it.cap||0))-9,T+ph-8));
+    g.fillStyle=COL.txt;
+    const parts=it.label.split("|");parts.forEach((t,k)=>g.fillText(t,cx,T+ph+12+k*12));
+  });
+  g.strokeStyle=COL.axis;g.beginPath();g.moveTo(L,T+ph);g.lineTo(L+pw,T+ph);g.stroke();
+}
+const HID={cum:new Set(["Sobretamaño → CH1","Sobretamaño B → chanc. 3"]),part:new Set(),hist:new Set()};
+function legend(id,key,list,redraw){
+  const box=$(id);box.innerHTML="";
+  list.forEach(s=>{
+    const b=document.createElement("button");b.type="button";
+    if(HID[key].has(s.n))b.classList.add("off");
+    b.innerHTML='<i style="background:'+s.color+(s.dash?";opacity:.8":"")+'"></i>'+s.n;
+    b.addEventListener("click",()=>{if(HID[key].has(s.n))HID[key].delete(s.n);else HID[key].add(s.n);redraw();});
+    box.appendChild(b);
+  });
+}
+function cumPts(m){
+  const p=passArr(m);if(!p)return null;
+  const pts=[];for(let i=0;i<N;i++)pts.push([S[i],p[i]*100]);
+  pts.unshift([S[0]*1.0001,100]);return pts;
+}
+function logspace(a,b,n){const r=[];for(let i=0;i<n;i++)r.push(a*Math.pow(b/a,i/(n-1)));return r;}
+function drawStatic(){
+  if(!R)return;
+  const cs=[
+   {n:"Alimentación fresca",color:COL.feed,m:R.f},
+   {n:"Prod. chancado 1",color:COL.p1,m:R.P1},
+   {n:"Sobretamaño → CH1",color:COL.ovA,m:R.ovA,dash:[5,4]},
+   {n:"Prod. chancado 2",color:COL.p2,m:R.P2},
+   {n:"Bajo tamaño → CH2",color:COL.ovB,m:R.unA,dash:[5,4]},
+
+   {n:"Producto final",color:COL.prod,m:R.prod,w:3.5}
+  ];
+  const redrawCum=()=>{
+    drawXY($("cCum"),{log:true,xmin:0.05,xmax:1000,ymin:0,ymax:100,yticks:[0,20,40,60,80,100],xticks:LOGX,
+      hlines:[{v:80,label:"80 %"}],vlines:[{v:TARGET,label:"¾\""}],
+      series:cs.filter(s=>!HID.cum.has(s.n)).map(s=>({color:s.color,dash:s.dash,w:s.w,pts:cumPts(s.m)}))});
+    legend("lCum","cum",cs,redrawCum);
+  };
+  if(!$("granCurve").hidden)redrawCum();
+  const xs=logspace(0.1,1000,140);
+  const ps=[
+   {n:"Chancador 1",color:COL.p1,f:x=>Cfun(x,P.css1)*100},
+   {n:"Chancador 2",color:COL.p2,f:x=>Cfun(x,P.css2)*100},
+
+   {n:"Harnero A",color:COL.ovA,f:x=>Efun(x,P.apA)*100,dash:[5,4]},
+
+  ];
+  const redrawPart=()=>{
+    drawXY($("cPart"),{log:true,xmin:0.1,xmax:1000,ymin:0,ymax:100,yticks:[0,25,50,75,100],xticks:LOGX.filter(t=>t.v>=0.1),
+      series:ps.filter(s=>!HID.part.has(s.n)).map(s=>({color:s.color,dash:s.dash,pts:xs.map(x=>[x,s.f(x)])}))});
+    legend("lPart","part",ps,redrawPart);
+  };
+  redrawPart();
+  const hs=[{n:"Alimentación fresca",color:COL.feed,m:R.f},{n:"Producto final",color:COL.prod,m:R.prod,w:3}];
+  const redrawHist=()=>{
+    const ser=hs.filter(s=>!HID.hist.has(s.n)).map(s=>{const t=sum(s.m);return {color:s.color,w:s.w,pts:t>0?D.slice().reverse().map((d,k)=>[d,s.m[N-1-k]/t*100]):null};});
+    let mx=5;hs.forEach(s=>{const t=sum(s.m);if(t>0)s.m.forEach(v=>{mx=Math.max(mx,v/t*100);});});
+    mx=Math.ceil(mx*1.1/5)*5;
+    const yt=[];for(let v=0;v<=mx;v+=mx/4)yt.push(v);
+    drawXY($("cHist"),{log:true,xmin:0.05,xmax:1000,ymin:0,ymax:mx,yticks:yt,xticks:LOGX,vlines:[{v:TARGET,label:"¾\""}],series:ser});
+    legend("lHist","hist",hs,redrawHist);
+  };
+  redrawHist();
+  const rrv=[R.rr1,R.rr2,R.rrG].map(v=>v||0);
+ drawBars($("cRR"),{ymax:Math.max(4,Math.ceil(Math.max(...rrv)*1.2)),dec:1,items:rrv.map((v,i)=>({label:["CH1","CH2","Global"][i],value:v,color:[COL.p1,COL.p2,COL.prod][i]}))});
+ drawBars($("cLoad"),{ymax:Math.max(1,R.cap1,R.capSec,R.tf)*1.2,items:[{label:"CH1",value:R.tOvA,cap:R.cap1,color:COL.p1},{label:"CH2",value:R.tUnA,cap:R.capSec,color:COL.p2},{label:"Producto",value:R.tProd,color:COL.prod}]});
+}
+function drawTime(){
+  const t=sim.t,x1=Math.max(72,Math.ceil(t/12)*12),x0=x1-72;
+  const xt=[];for(let v=Math.ceil(x0/12)*12;v<=x1;v+=12)xt.push({v,label:fmt(v/24,1)+" d"});
+  const hs=sim.hist.filter(p=>p.t>=x0);
+  drawXY($("cDome"),{log:false,xmin:x0,xmax:x1,ymin:0,ymax:Math.max(1,...hs.map(p=>p.dome))*1.2,yticks:[0,.3,.6,.9,1.2].map(v=>v*Math.max(1,...hs.map(p=>p.dome))),xticks:xt,
+    series:[{color:COL.p2,w:2.5,pts:hs.map(p=>[p.t,p.dome])}]});
+  let mx=Math.max(TARGET*1.3,5);hs.forEach(p=>{if(p.p80)mx=Math.max(mx,p.p80*1.2);});
+  mx=Math.ceil(mx/5)*5;const yt=[];for(let v=0;v<=mx;v+=mx/4)yt.push(v);
+  drawXY($("cP80"),{inchY:true,log:false,xmin:x0,xmax:x1,ymin:0,ymax:mx,yticks:yt,xticks:xt,hlines:[{v:TARGET,label:"¾\""}],
+    series:[{color:COL.prod,w:2.5,pts:hs.map(p=>[p.t,p.p80||0])}]});
+}
+
+/* ---- render ---- */
+function uCls(u){return u>100?"u-bad":"u-ok";}
+function renderKPIs(){
+ const k=[["P80 final",fmt(inch(R.pp),3),"in","hl"],["Pasante 0,750 in",fmt(R.pass19*100,1),"%",""],["Reducción global",fmt(R.rrG,2),"R80",""],["Energía específica",fmt(R.kwht,2),"kWh/t",""],["Alimentación",fmt(R.tf,2),"t/h",""],["Producto",fmt(R.tProd,2),"t/h",""],["Potencia estimada",fmt(R.kwT,2),"kW",""],["Acumulado",'<span id="kCum">'+fmt(sim.cumOut,2)+'</span>',"t",""]];
+ $("kpis").innerHTML=k.map(a=>'<div class="kpi"><span class="cap">'+a[0]+'</span><b class="'+a[3]+'">'+a[1]+'</b><small>'+a[2]+'</small></div>').join("");
+ $("mini").textContent="EMHA · CH1 / CH2 · circuito abierto";
+ const w=[];if(R.u1>100)w.push("CH1 sobrecargado: "+fmt(R.u1,1)+" %");if(R.u2>100)w.push("CH2 sobrecargado: "+fmt(R.u2,1)+" %");if(R.kw1>P.pw1||R.kw2>P.pw2)w.push("Potencia estimada superior a instalada");if(P.css2>=P.css1)w.push("Revisar CSS secundario respecto al primario");if(P.css1<0.05||P.css2<0.05||P.apA<0.05)w.push("Tamaño inferior a resolución granulométrica del modelo");$("warn").className="warn"+(w.length?"":" ok");$("warn").textContent=w.join(" · ")||"Sin sobrecargas según capacidades referenciales.";
+}
+function renderTables(){const row=a=>"<tr>"+a.map(v=>"<td>"+v+"</td>").join("")+"</tr>";$("tStages").innerHTML="<table>"+row(["Etapa","t/h","F80 in","P80 in","R80","Utiliz. %","kW"])+[["CH1",R.tOvA,R.ovA80,R.p1,R.rr1,R.u1,R.kw1],["CH2",R.tUnA,R.unA80,R.p2,R.rr2,R.u2,R.kw2]].map(a=>row([a[0],fmt(a[1],2),fmt(inch(a[2]),3),fmt(inch(a[3]),3),...a.slice(4).map(v=>fmt(v,2))])).join("")+"</table>";$("tScreens").innerHTML="<table>"+row(["Alimentación t/h","Gruesos CH1","Finos CH2"])+row([R.tf,R.tOvA,R.tUnA].map(v=>fmt(v,2)))+"</table>";$("rrNote").textContent="La reducción global se calcula sobre el producto combinado.";}
+
+function renderFlow(){
+  const t=v=>fmt(v,0),m=v=>fmt(v,1);
+  const box=(x,y,w,h,a,b,hl)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" style="fill:'+(hl?"var(--flow-box-highlight)":"var(--flow-box)")+';stroke:'+(hl?"var(--flow-highlight-stroke)":"var(--flow-stroke)")+';stroke-width:1.8"/><text x="'+(x+w/2)+'" y="'+(y+19)+'" text-anchor="middle" font-size="12" font-weight="700" style="fill:'+(hl?"var(--flow-text-highlight)":"var(--flow-text)")+'">'+a+'</text><text x="'+(x+w/2)+'" y="'+(y+36)+'" text-anchor="middle" font-size="10.5" style="fill:var(--flow-subtext)">'+b+'</text>';
+  const ln=(d,dash)=>'<path d="'+d+'" fill="none" style="stroke:var(--flow-line);stroke-width:2"'+(dash?' stroke-dasharray="5 3"':'')+' marker-end="url(#ar)"/>';
+  const tx=(x,y,s,a)=>'<text x="'+x+'" y="'+y+'" font-size="10" font-weight="600" style="fill:var(--flow-label)"'+(a?' text-anchor="'+a+'"':'')+'>'+s+'</text>';
+ let s='<svg viewBox="0 0 380 280" width="100%"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--flow-arrow)"/></marker></defs>';
+ s+=box(110,5,160,46,"Alimentación",fmt(R.tf,2)+" t/h")+ln("M190,51V70")+box(110,70,160,46,"Harnero inicial",fmt(inch(P.apA),3)+" in")+ln("M190,116V130H90V150")+ln("M190,116V130H290V150")+box(10,150,160,46,"CH1 · Gruesos",fmt(R.tOvA,2)+" t/h")+box(210,150,160,46,"CH2 · Finos",fmt(R.tUnA,2)+" t/h")+ln("M90,196V210H190V230")+ln("M290,196V210H190V230")+box(110,230,160,46,"Producto final",fmt(R.tProd,2)+" t/h",true)+"</svg>";$("flow").innerHTML=s;
+}
+function renderMassBalance(){const err=R.tf-R.tProd;$("massSummary").textContent="Residuo: "+fmt(err,8)+" t/h · Acumulado: "+fmt(sim.cumOut,2)+" t";const row=a=>"<tr>"+a.map(v=>"<td>"+v+"</td>").join("")+"</tr>";$("massTable").innerHTML="<table>"+row(["Unidad","Entrada t/h","Salida t/h","Residuo t/h"])+[["Harnero",R.tf,R.tOvA+R.tUnA],["CH1",R.tOvA,R.t1],["CH2",R.tUnA,R.t2],["Global",R.tf,R.tProd]].map(a=>row([a[0],fmt(a[1],3),fmt(a[2],3),fmt(a[1]-a[2],8)])).join("")+"</table>";$("massStreams").innerHTML="";$("massInventory").innerHTML="<table>"+row(["Entrada acumulada t","Salida acumulada t","Residuo t"])+row([sim.cumIn,sim.cumOut,sim.cumIn-sim.cumOut].map(v=>fmt(v,6)))+"</table>";}
+
+let granMode="pass";
+function renderGran(){
+ if(!R)return;
+ const streams=[R.f,R.ovA,R.P1,R.unA,R.P2,R.prod], names=["Alimentación fresca","Gruesos a CH1","Producto CH1","Finos a CH2","Producto CH2","Producto final"], totals=streams.map(sum), passes=streams.map(passArr);
+ const cell=(v,d=2)=>`<td>${fmt(v,d)}</td>`;
+ let h='<table><thead><tr><th>'+ (granMode==="pass"?"Tamaño (in)":"Fracción (in)")+'</th>'+names.map(n=>`<th>${n}</th>`).join('')+'</tr></thead><tbody>';
+ for(let i=0;i<N;i++){
+ const label=granMode==="pass"?fmt(inch(S[i]),4):i===N-1?"≤ "+fmt(inch(S[i]),4):fmt(inch(S[i+1]),4)+" – "+fmt(inch(S[i]),4);
+ h+='<tr><td>'+label+'</td>'+streams.map((m,j)=>cell(granMode==="mass"?m[i]:totals[j]<=1e-9?null:granMode==="pass"?passes[j][i]*100:m[i]/totals[j]*100,granMode==="mass"?4:2)).join('')+'</tr>';
+ }
+ h+='</tbody><tfoot>';
+ if(granMode!=="pass")h+='<tr><td>Total</td>'+totals.map(t=>cell(granMode==="mass"?t:t>1e-9?100:null,granMode==="mass"?4:2)).join('')+'</tr>';
+ h+='<tr><td>F80 / P80 (in)</td>'+streams.map(m=>cell(inch(sizeAt(m,.8)),3)).join('')+'</tr><tr><td>Flujo total (t/h)</td>'+totals.map(t=>cell(t)).join('')+'</tr></tfoot></table>';
+ $("granTable").innerHTML=h;
+}
+function granTab(table){$("granCurve").hidden=table;$("granData").hidden=!table;$("granCurveBtn").setAttribute("aria-selected",String(!table));$("granTableBtn").setAttribute("aria-selected",String(table));if(table)renderGran();else drawStatic();}
+$("granCurveBtn").addEventListener("click",()=>granTab(false));$("granTableBtn").addEventListener("click",()=>granTab(true));
+$("granModes").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{granMode=b.dataset.mode;$("granModes").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderGran();}));
+function renderAll(){renderGran();renderKPIs();renderFlow();renderTables();renderMassBalance();drawStatic();drawTime();}
+let pend=false;
+function scheduleSolve(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;solve();adjustDomeCapacity();renderAll();});}
+
+function liveUpdate(){
+  const d=Math.floor(sim.t/24),hh=Math.floor(sim.t%24),mm=Math.floor((sim.t*60)%60);
+  $("clock").textContent="Día "+d+" · "+String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");
+  const a=$("kThru"),b=$("kDome"),c=$("kCum");
+  if(a)a.textContent=fmt(sim.thru,0);
+  if(b)b.textContent=fmt(sim.dome/P.domeCap*100,0);
+  if(c)c.textContent=fmt(sim.cumOut,2);
+  renderMassBalance();
+}
+
+/* ---- eventos ---- */
+$("bPlay").addEventListener("click",()=>{sim.run=!sim.run;$("bPlay").textContent=sim.run?"Pausar":"Iniciar";});
+$("bReset").addEventListener("click",()=>{resetSim();drawTime();liveUpdate();});
+
+/* ---- tema claro / oscuro ---- */
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme",t);
+  $("bTheme").textContent=t==="dark"?"Modo claro":"Modo oscuro";
+  const mc=document.querySelector('meta[name="theme-color"]');
+  if(mc)mc.setAttribute("content",t==="dark"?"#192027":"#0d315f");
+  try{localStorage.setItem("sim_theme",t);}catch(e){}
+  updateChartTheme();
+  if(R){renderFlow();drawStatic();drawTime();}
+}
+$("bTheme").addEventListener("click",()=>{
+  applyTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark");
+});
+
+document.querySelectorAll("#speed button").forEach(b=>b.addEventListener("click",()=>{
+  sim.speed=parseFloat(b.dataset.s);document.querySelectorAll("#speed button").forEach(x=>x.classList.toggle("on",x===b));}));
+let rz=null;
+window.addEventListener("resize",()=>{
+  clearTimeout(rz);rz=setTimeout(()=>{if(R){drawStatic();drawTime();}},120);
+});
+window.addEventListener("orientationchange",()=>{setTimeout(()=>{if(R){drawStatic();drawTime();}},250);});
+document.addEventListener("visibilitychange",()=>{last=performance.now();});
+
+/* ---- inicio ---- */
+initSplitter();
+applyTheme(document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light");
+build();
+resetSim();
+solve();
+renderAll();
+let last=performance.now(),lastDraw=0;
+function tick(now){
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  if(sim.run&&R)stepSim(dt*sim.speed*0.25);
+  if(now-lastDraw>120){lastDraw=now;liveUpdate();if(sim.run)drawTime();}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
